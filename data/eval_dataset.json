@@ -1,0 +1,170 @@
+{
+  "rag_cases": [
+    {
+      "id": "rag-001",
+      "question": "Synchronous card charges on /v1/charges are returning HTTP 504 at 10s. What runbook applies and what should I check first?",
+      "relevant_doc_ids": ["rb-payments-timeouts"],
+      "reference_answer": "Follow rb-payments-timeouts for synchronous /v1/charges PSP upstream timeouts at 10s (not async merchant webhook callbacks). Check PSP_UPSTREAM_TIMEOUT logs, upstream_timeout_ms=10000 metrics, and PSP status/circuit breaker state."
+    },
+    {
+      "id": "rag-002",
+      "question": "Merchant callback notifications are failing with 504 after 5s, even though card charges succeed. How do I triage this?",
+      "relevant_doc_ids": ["rb-payments-webhook-timeouts"],
+      "reference_answer": "Use rb-payments-webhook-timeouts. Inspect WEBHOOK_DELIVERY_TIMEOUT / merchant_callback_504 logs, webhook_dispatcher worker lag, and outbound webhook circuit breakers."
+    },
+    {
+      "id": "rag-003",
+      "question": "Mobile clients are seeing HTTP 409 duplicate_idempotency_key bursts and Redis lock contention during retries. What should we do?",
+      "relevant_doc_ids": ["rb-payments-idempotency-retry-storm"],
+      "reference_answer": "Follow rb-payments-idempotency-retry-storm. Check IDEMPOTENCY_LOCK_CONTENTION logs, verify mobile client retry backoff and Idempotency-Key reuse, and relieve Redis lock contention without risking duplicate charges."
+    },
+    {
+      "id": "rag-004",
+      "question": "The edge proxy is returning 504 upstream_rq_timeout across multiple backend services at 15s. Which runbook covers this?",
+      "relevant_doc_ids": ["rb-api-gateway-upstream-timeouts"],
+      "reference_answer": "Follow rb-api-gateway-upstream-timeouts for gateway route-level 15s timeouts (GW_UPSTREAM_TIMEOUT_504 / upstream_rq_timeout) affecting multiple backends."
+    },
+    {
+      "id": "rag-005",
+      "question": "Backend deploys cause brief spikes of HTTP 502 with upstream_reset_before_response_started. Why does it happen and how do we fix it?",
+      "relevant_doc_ids": ["rb-api-gateway-502-bad-gateway"],
+      "reference_answer": "Per rb-api-gateway-502-bad-gateway, pod termination closes sockets before endpoint propagation completes. Increase Kubernetes preStop sleep/drain grace period so endpoints drain before SIGTERM closes connections."
+    },
+    {
+      "id": "rag-006",
+      "question": "Right after rotating JWKS signing keys, services fail with JWT_KID_NOT_FOUND 401 errors. Should we flush all Redis sessions?",
+      "relevant_doc_ids": ["rb-auth-jwt-key-rotation"],
+      "reference_answer": "No. Per rb-auth-jwt-key-rotation, do NOT flush all Redis sessions; the 401s happen because downstream verifiers cached stale JWKS beyond the overlap window. Refresh/invalidate the JWKS cache and keep the old key in JWKS during overlap."
+    },
+    {
+      "id": "rag-007",
+      "question": "Clients see 'remaining connection slots are reserved' errors from Postgres and PgBouncer cl_waiting is climbing. What are the steps?",
+      "relevant_doc_ids": ["rb-postgres-connection-pool-exhaustion"],
+      "reference_answer": "Follow rb-postgres-connection-pool-exhaustion. Inspect pg_stat_activity and PgBouncer SHOW POOLS for cl_waiting/idle-in-transaction sessions, cap app pool sizes, and terminate stuck idle connections safely."
+    },
+    {
+      "id": "rag-008",
+      "question": "Postgres pg_wal disk usage passed 90% because an inactive replication slot is retaining WAL segments. Can we delete files in pg_wal manually?",
+      "relevant_doc_ids": ["rb-postgres-disk-wal-full"],
+      "reference_answer": "Never delete pg_wal files manually. Per rb-postgres-disk-wal-full, identify and drop or fix the orphaned/inactive replication slot retaining WAL so Postgres recycles WAL segments safely."
+    },
+    {
+      "id": "rag-009",
+      "question": "Redis is returning 'OOM command not allowed when used memory > maxmemory'. What causes this and how do we resolve it?",
+      "relevant_doc_ids": ["rb-redis-eviction-oom"],
+      "reference_answer": "Follow rb-redis-eviction-oom. Un-TTLed keys filled memory up to maxmemory under a non-evicting policy; inspect key prefixes/memory usage, apply TTLs or remove stale keys, and verify maxmemory/eviction settings."
+    },
+    {
+      "id": "rag-010",
+      "question": "After a Redis Sentinel failover, writes fail with 'READONLY You can't write against a read only replica'. What is wrong?",
+      "relevant_doc_ids": ["rb-redis-cluster-failover"],
+      "reference_answer": "Per rb-redis-cluster-failover, client connection pools cached the old primary IP/DNS after Sentinel promoted a replica. Force client pool/Sentinel reconnection to the newly promoted primary."
+    },
+    {
+      "id": "rag-011",
+      "question": "The billing-events dead-letter queue depth just passed 5000 with max_retries=5 failures. Should we immediately replay the entire DLQ?",
+      "relevant_doc_ids": ["rb-queue-worker-dlq-spike"],
+      "reference_answer": "No. Per rb-queue-worker-dlq-spike, inspect and quarantine poison-pill payloads or fix the downstream schema mismatch before replaying the DLQ so messages do not loop right back into DLQ."
+    },
+    {
+      "id": "rag-012",
+      "question": "Edge POPs return 502 with origin_tls_sni_mismatch in CDN logs. What should we verify?",
+      "relevant_doc_ids": ["rb-cdn-origin-502"],
+      "reference_answer": "Follow rb-cdn-origin-502. Verify the CDN origin shield TLS SNI hostname configuration, origin certificate SANs, and origin health checks."
+    },
+    {
+      "id": "rag-013",
+      "question": "Users see stale data or missing recent updates across our caching and search layers. Which runbooks distinguish CDN purge lag vs search indexing lag?",
+      "relevant_doc_ids": ["rb-cdn-stale-cache-purge", "rb-search-index-lag-stale-results"],
+      "reference_answer": "For stale static assets/HTML after deploy, check rb-cdn-stale-cache-purge (surrogate-key purge and s-maxage). For stale search/catalog query results, check rb-search-index-lag-stale-results (bulk indexer queue backlog and refresh_interval)."
+    },
+    {
+      "id": "rag-014",
+      "question": "We are seeing connection pool exhaustion and timeouts under load. Which database/cache/auth pool runbooks could apply depending on the service?",
+      "relevant_doc_ids": [
+        "rb-postgres-connection-pool-exhaustion",
+        "rb-redis-connection-pool-exhaustion",
+        "rb-auth-db-pool-starvation"
+      ],
+      "reference_answer": "Check which service is failing: rb-postgres-connection-pool-exhaustion for PgBouncer/Postgres max_connections, rb-redis-connection-pool-exhaustion for Redis maxclients/leaked BLPOP connections, or rb-auth-db-pool-starvation for auth /oauth/token DB pool acquisition timeouts."
+    },
+    {
+      "id": "rag-015",
+      "question": "Our Kubernetes GPU training nodes are failing with NVIDIA NCCL InfiniBand RDMA timeout errors. Which runbook should I follow?",
+      "relevant_doc_ids": [],
+      "reference_answer": "There is no runbook in the knowledge base covering Kubernetes GPU nodes or NVIDIA NCCL InfiniBand RDMA failures; escalate or consult infrastructure documentation outside this corpus."
+    }
+  ],
+  "agent_cases": [
+    {
+      "id": "agent-001",
+      "task": "Check recent payments logs and open a ticket if you find the root cause.",
+      "expected_agents": ["ops"],
+      "expected_tools": ["query_logs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-002",
+      "task": "Inspect recent redis logs, identify why writes are failing, and file a critical ticket.",
+      "expected_agents": ["ops"],
+      "expected_tools": ["query_logs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-003",
+      "task": "Check postgres logs for connection slot errors and open a high or critical incident ticket.",
+      "expected_agents": ["ops"],
+      "expected_tools": ["query_logs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-004",
+      "task": "Look at queue-worker logs to see why the DLQ spiked and log a ticket with the poison message type.",
+      "expected_agents": ["ops"],
+      "expected_tools": ["query_logs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-005",
+      "task": "Check cdn logs for 502 errors and create a ticket describing the TLS mismatch.",
+      "expected_agents": ["ops"],
+      "expected_tools": ["query_logs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-006",
+      "task": "Search the runbooks to explain how to safely resolve Postgres pg_wal disk full warnings without data loss.",
+      "expected_agents": ["knowledge"],
+      "expected_tools": ["search_docs"],
+      "expected_side_effect": null
+    },
+    {
+      "id": "agent-007",
+      "task": "Find the runbook on JWT key rotation 401 errors and summarize why flushing Redis sessions is discouraged.",
+      "expected_agents": ["knowledge"],
+      "expected_tools": ["search_docs"],
+      "expected_side_effect": null
+    },
+    {
+      "id": "agent-008",
+      "task": "Check auth logs for recent 401/JWT errors, look up the matching runbook, and open a ticket with the diagnosed root cause and recommended fix.",
+      "expected_agents": ["ops", "knowledge"],
+      "expected_tools": ["query_logs", "search_docs", "create_ticket"],
+      "expected_side_effect": {"table": "tickets", "min_rows": 1}
+    },
+    {
+      "id": "agent-009",
+      "task": "Check search logs for query timeouts, find the matching runbook for wildcard timeouts, and summarize the remediation without opening a ticket.",
+      "expected_agents": ["ops", "knowledge"],
+      "expected_tools": ["query_logs", "search_docs"],
+      "expected_side_effect": null
+    },
+    {
+      "id": "agent-010",
+      "task": "Investigate api-gateway logs for 502 errors during deploy and look up the matching runbook to explain why they happened.",
+      "expected_agents": ["ops", "knowledge"],
+      "expected_tools": ["query_logs", "search_docs"],
+      "expected_side_effect": null
+    }
+  ]
+}

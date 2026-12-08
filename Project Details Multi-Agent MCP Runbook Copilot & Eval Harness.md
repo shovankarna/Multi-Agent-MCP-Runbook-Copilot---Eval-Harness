@@ -404,13 +404,13 @@ Use this checklist to track completion and progress for each section (`[x]` = do
   - [x] Run live OpenRouter checks (`m0_check_llm.py` and `m0_smoke_tools.py`) and reorder `agent` chain based on results
   - [x] Complete M0 self-check questions and confirm go-ahead for M1
 
-- [ ] **M1 — Corpus and ops data** *(Status: Not started | Progress: 0/6)*
-  - [ ] Settle Open Question #2 (final corpus size and any adapted public runbooks)
-  - [ ] Build LLM corpus generator script using fixed runbook template
-  - [ ] Generate and hand-review ~40 runbooks in `data/docs` + 3+ revised docs in `data/docs_updates`
-  - [ ] Seed `data/ops.db` with service logs and empty `tickets` table
-  - [ ] Create draft golden dataset (`data/eval_dataset.json`, 25 cases) and validate `relevant_doc_id` references
-  - [ ] Run checks, update `LEARNING_LOG.md`, and pass M1 self-check
+- [x] **M1 — Corpus and ops data** *(Status: Done | Progress: 6/6)*
+  - [x] Settle Open Question #2 (40 synthetic runbooks across 8 services + 4 updates; no external public runbooks for now; extensible anytime)
+  - [x] Build LLM corpus generator script using fixed runbook template
+  - [x] Generate and spot-review 40 runbooks in `data/docs` + 4 revised v2 docs in `data/docs_updates`
+  - [x] Seed `data/ops.db` with service logs (29 rows) and empty `tickets` table
+  - [x] Create draft golden dataset (`data/eval_dataset.json`, 25 cases) and validate `relevant_doc_id` references
+  - [x] Developer review of sample docs, update `LEARNING_LOG.md` sign-off, and pass M1 self-check
 
 - [ ] **M2 — Retrieval core** *(Status: Not started | Progress: 0/5)*
   - [ ] Implement heading-first Markdown chunker with size/overlap (`retrieval/chunking.py`)
@@ -512,6 +512,7 @@ Final deliverables: public repo, architecture diagram, results tables and charts
 | No time schedule; sections are self-contained | The pace is set by understanding each section, not by a calendar |
 | Final output form (README only, or also a blog post or video) is decided at M9 | The README is the baseline; anything more is optional and does not affect the build |
 | Include incremental ingestion and document versioning as milestone M2b | Core RAG correctness concepts. M2 builds simple ingestion first, then M2b makes it idempotent and incremental, so the reason for each fix is visible |
+| Start with 40 synthetic runbooks across 8 services + 4 revised docs in `data/docs_updates/`, skipping external public runbooks for now | Ensures uniform template, aligned seeded logs, and zero license overhead; generator spec list can be expanded anytime |
 
 ## 14. Open questions to settle before building
 
