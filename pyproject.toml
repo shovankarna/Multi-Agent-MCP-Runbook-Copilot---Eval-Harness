@@ -1,0 +1,33 @@
+# pyproject.toml: Defines project metadata, Python version constraint, and dependencies
+# for the Multi-Agent MCP Runbook Copilot & Eval Harness.
+# Fits into the system as the root package configuration used by `uv` and `pytest`.
+
+[project]
+name = "mcp-runbook-copilot"
+version = "0.1.0"
+description = "Local-first Multi-Agent MCP Runbook Copilot and Evaluation Harness"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+
+# Only M0 dependencies are installed now; later milestones add their own
+# packages after discussion (per Section 10.1 rule 4).
+dependencies = [
+    "openai>=1.0.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
